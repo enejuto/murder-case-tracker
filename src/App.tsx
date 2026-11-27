@@ -3,11 +3,6 @@ import { useRef, useState } from 'react';
 type Mark = 'excluded' | 'uncertain';
 type MarkMap = Record<string, Mark>;
 
-type Category = {
-  label: string;
-  items: string[];
-};
-
 const columns = [
   { id: 'blue', label: 'Blue', shape: 'square' },
   { id: 'green', label: 'Green', shape: 'pentagon' },
@@ -16,10 +11,17 @@ const columns = [
   { id: 'yellow', label: 'Yellow', shape: 'circle' },
 ] as const;
 
+type Column = (typeof columns)[number];
+
+type Category = {
+  label: string;
+  items: readonly (string | Column)[];
+};
+
 const categories: Category[] = [
   {
     label: 'Who',
-    items: ['A', 'B', 'C', 'D', 'E'],
+    items: columns,
   },
   {
     label: 'Locations',
@@ -143,35 +145,51 @@ function App() {
                 <span>{category.items.length.toString().padStart(2, '0')}</span>
               </div>
 
-              {category.items.map((item) => (
-                <div className="sheet-row" key={item}>
-                  <div className="item-name">{item}</div>
-                  {columns.map((column) => {
-                    const cellKey = `${category.label}-${item}-${column.id}`;
-                    const mark = marks[cellKey];
+              {category.items.map((item) => {
+                const itemLabel = typeof item === 'string' ? item : item.label;
 
-                    return (
-                      <button
-                        className={`cell ${mark ? `cell-${mark}` : ''}`}
-                        type="button"
-                        aria-label={`${item}, ${column.label}: ${
-                          mark === 'excluded'
-                            ? 'excluded'
-                            : mark === 'uncertain'
-                              ? 'unsure'
-                              : 'clear'
-                        }`}
-                        onClick={() => cycleMark(cellKey)}
-                        key={column.id}
-                      >
-                        <span aria-hidden="true">
-                          {mark === 'excluded' ? '×' : mark === 'uncertain' ? '?' : ''}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
+                return (
+                  <div className="sheet-row" key={itemLabel}>
+                    <div className="item-name">
+                      {typeof item === 'string' ? (
+                        item
+                      ) : (
+                        <>
+                          <span
+                            className={`shape shape-${item.shape} shape-${item.id}`}
+                            aria-hidden="true"
+                          />
+                          <span className="sr-only">{item.label}</span>
+                        </>
+                      )}
+                    </div>
+                    {columns.map((column) => {
+                      const cellKey = `${category.label}-${itemLabel}-${column.id}`;
+                      const mark = marks[cellKey];
+
+                      return (
+                        <button
+                          className={`cell ${mark ? `cell-${mark}` : ''}`}
+                          type="button"
+                          aria-label={`${itemLabel}, ${column.label}: ${
+                            mark === 'excluded'
+                              ? 'excluded'
+                              : mark === 'uncertain'
+                                ? 'unsure'
+                                : 'clear'
+                          }`}
+                          onClick={() => cycleMark(cellKey)}
+                          key={column.id}
+                        >
+                          <span aria-hidden="true">
+                            {mark === 'excluded' ? '×' : mark === 'uncertain' ? '?' : ''}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })}
             </section>
           ))}
         </div>
